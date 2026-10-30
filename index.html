@@ -42,6 +42,12 @@
             color: black;
         }
 
+        .card-matched {
+            opacity: 0;
+            visibility: hidden;
+
+        }
+
         .img {
             width: 1500px;
             height: 900px;
@@ -64,6 +70,8 @@
         const shapes = ["💎", "⛏️", "💸", "🛏️", "🏴‍☠️", "🪎"]
         const cards = [];
 
+        let matchCount = 0
+        let animating = false
         let openIndex1 = -1;
         let openIndex2 = -1;
 
@@ -96,23 +104,37 @@
         startGame();
 
         function reveal(index) {
-            const card = document.getElementById(`card${index}`);
-            card.classList.add("card-open")
-            if (openIndex1 == -1) {
-                openIndex1 = index
-            } else {
-                openIndex2 = index
-                if (cards[openIndex1] == cards[openIndex2]) {
-                    console.log("same")
-
+            if (!animating) {
+                const card = document.getElementById(`card${index}`);
+                card.classList.add("card-open")
+                if (openIndex1 == -1) {
+                    openIndex1 = index
                 } else {
-                    console.log("diff")
-                    setTimeout(function () {
-                        document.getElementById(`card${openIndex1}`).classList.remove("card-open")
-                        document.getElementById(`card${openIndex2}`).classList.remove("card-open")
-                        openIndex1 = -1
-                        openIndex2 = -1
-                    }, 1000)
+                    if (openIndex1 !== index) {
+                        openIndex2 = index
+                        if (cards[openIndex1] == cards[openIndex2]) {
+                            console.log("same")
+                            matchCount++;
+                            document.getElementById(`card${openIndex1}`).classList.add("card-matched")
+                            document.getElementById(`card${openIndex2}`).classList.add("card-matched")
+                            openIndex1 = -1
+                            openIndex2 = -1
+
+                            if (matchCount === shapes.length) {
+                                alert("Good Job")
+                            }
+                        } else {
+                            console.log("diff")
+                            animating = true
+                            setTimeout(function () {
+                                document.getElementById(`card${openIndex1}`).classList.remove("card-open")
+                                document.getElementById(`card${openIndex2}`).classList.remove("card-open")
+                                openIndex1 = -1
+                                openIndex2 = -1
+                                animating = false
+                            }, 1000)
+                        }
+                    }
                 }
             }
 
