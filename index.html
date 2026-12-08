@@ -6,146 +6,191 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Memory Game</title>
     <style>
-        .container {
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background-image: url("minecra.jpg");
             background-repeat: no-repeat;
+            background-position: center;
             background-size: cover;
-            width: 800px;
-            height: 600px;
-            margin: auto;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 40px;
+            justify-content: center;
+            gap: 16px;
+            padding: 16px;
+            font-family: system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: min(820px, 100%);
+            display: grid;
+            grid-template-columns: repeat(4, minmax(68px, 1fr));
+            gap: clamp(10px, 2.5vw, 24px);
+            padding: clamp(12px, 3vw, 24px);
+            border-radius: 16px;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(4px);
         }
 
         .card {
-            background-image: url(template.jpeg);
+            background-image: url("template.jpeg");
+            background-position: center;
             background-size: cover;
-            width: 150px;
-            height: 200px;
-            /* perspective: 1000px; */
+            aspect-ratio: 3 / 4;
+            min-height: 92px;
+            max-height: 190px;
             cursor: pointer;
-            border-radius: 20px;
-            /* background-image: radial-gradient(#1e293b 20%, transparent 20%); */
+            border-radius: 14px;
             display: flex;
             justify-content: center;
             align-items: center;
             color: transparent;
-            font-size: 35px;
-            /* transition: transform 0.8s; */
-            /* transform-style: preserve-3d; */
-            transition: all 1s;
+            font-size: clamp(24px, 5vw, 38px);
+            user-select: none;
+            transition: transform 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+            border: 2px solid transparent;
         }
 
         .card-open {
-            color: black;
+            color: #ffffff;
+            background-image: linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.72)), url("template.jpeg");
+            border-color: #38bdf8;
         }
 
         .card-matched {
-            opacity: 0;
-            visibility: hidden;
-
+            color: #f8fafc;
+            background-image: linear-gradient(rgba(22, 163, 74, 0.85), rgba(21, 128, 61, 0.85));
+            border-color: #4ade80;
+            box-shadow: 0 0 14px rgba(74, 222, 128, 0.45);
+            cursor: default;
         }
 
-        .img {
-            width: 1500px;
-            height: 900px;
+        .status-banner {
+            min-height: 44px;
+            width: min(820px, 100%);
+            padding: 10px 16px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.85);
+            color: #f8fafc;
+            font-size: 14px;
             display: flex;
-            justify-content: center;
             align-items: center;
+            justify-content: space-between;
+            gap: 12px;
         }
 
-        /* .card:hover {
-            transform: rotateY(180deg);
-        } */
+        .restart-btn {
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            background: #22c55e;
+            color: #052e16;
+            font-weight: 700;
+            cursor: pointer;
+        }
     </style>
 </head>
 
 <body>
-    <div class="img" style="background-image: url(minecra.jpg);">
-        <div class="container" id="container"></div>
+    <div class="status-banner" id="statusBanner">
+        <span id="statusText">Таах картуудаа сонгоорой (6 хос)</span>
+        <button type="button" class="restart-btn" id="restartBtn" onclick="restartGame()">Дахин эхлэх</button>
     </div>
+
+    <div class="container" id="container"></div>
+
     <script>
-        const shapes = ["💎", "⛏️", "💸", "🛏️", "🏴‍☠️", "🪎"]
-        const cards = [];
+        const shapes = ["💎", "⛏️", "💸", "🛏️", "🏴‍☠️", "🪎"];
+        let cards = [];
+        let matchedIndices = new Set();
+        let matchCount = 0;
+        let animating = false;
+        let firstCardIndex = -1;
+        let secondCardIndex = -1;
 
-        let matchCount = 0
-        let animating = false
-        let openIndex1 = -1;
-        let openIndex2 = -1;
-
-
-
-        for (let i = 0; i < shapes.length; i++) {
-            cards.push(shapes[i]);
-            cards.push(shapes[i]);
-        }
-
-        function shuffle(array) {
-            let currentIndex = array.length;
-            while (currentIndex != 0) {
-                let randomIndex = Math.floor(Math.random() * currentIndex);
-                currentIndex--;
-                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+        function createShuffledDeck() {
+            const deck = shapes.flatMap(shape => [shape, shape]);
+            for (let currentIndex = deck.length - 1; currentIndex > 0; currentIndex--) {
+                const randomIndex = Math.floor(Math.random() * (currentIndex + 1));
+                [deck[currentIndex], deck[randomIndex]] = [deck[randomIndex], deck[currentIndex]];
             }
+            return deck;
         }
 
-        shuffle(cards);
+        function setStatus(message) {
+            document.getElementById("statusText").textContent = message;
+        }
 
         function startGame() {
-            let result = ""
-            for (let i = 0; i < cards.length; i++) {
-                result += `<div class="card" id="card${i}" onclick="reveal(${i})">${cards[i]}</div>`;
+            cards = createShuffledDeck();
+            matchedIndices = new Set();
+            matchCount = 0;
+            animating = false;
+            firstCardIndex = -1;
+            secondCardIndex = -1;
+            setStatus("Таах картуудаа сонгоорой (6 хос)");
+
+            const container = document.getElementById("container");
+            container.innerHTML = cards
+                .map((shape, index) => `<div class="card" id="card${index}" onclick="reveal(${index})">${shape}</div>`)
+                .join("");
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        function reveal(index) {
+            if (animating) return;
+            if (firstCardIndex === index || matchedIndices.has(index)) return;
+
+            const card = document.getElementById(`card${index}`);
+            card.classList.add("card-open");
+
+            if (firstCardIndex === -1) {
+                firstCardIndex = index;
+                return;
             }
-            document.getElementById("container").innerHTML = result;
+
+            secondCardIndex = index;
+            const firstCard = document.getElementById(`card${firstCardIndex}`);
+            const secondCard = document.getElementById(`card${secondCardIndex}`);
+
+            if (cards[firstCardIndex] === cards[secondCardIndex]) {
+                matchedIndices.add(firstCardIndex);
+                matchedIndices.add(secondCardIndex);
+                firstCard.classList.add("card-matched");
+                secondCard.classList.add("card-matched");
+                matchCount++;
+
+                firstCardIndex = -1;
+                secondCardIndex = -1;
+
+                if (matchCount === shapes.length) {
+                    setStatus("Баяр хүргэе! Бүх хосыг амжилттай таалаа.");
+                } else {
+                    setStatus(`Таарлаа! (${matchCount}/${shapes.length})`);
+                }
+                return;
+            }
+
+            animating = true;
+            setTimeout(() => {
+                firstCard.classList.remove("card-open");
+                secondCard.classList.remove("card-open");
+                firstCardIndex = -1;
+                secondCardIndex = -1;
+                animating = false;
+            }, 1000);
         }
 
         startGame();
-
-        function reveal(index) {
-            if (!animating) {
-                const card = document.getElementById(`card${index}`);
-                card.classList.add("card-open")
-                if (openIndex1 == -1) {
-                    openIndex1 = index
-                } else {
-                    if (openIndex1 !== index) {
-                        openIndex2 = index
-                        if (cards[openIndex1] == cards[openIndex2]) {
-                            console.log("same")
-                            matchCount++;
-                            document.getElementById(`card${openIndex1}`).classList.add("card-matched")
-                            document.getElementById(`card${openIndex2}`).classList.add("card-matched")
-                            openIndex1 = -1
-                            openIndex2 = -1
-
-                            if (matchCount === shapes.length) {
-                                alert("Good Job")
-                            }
-                        } else {
-                            console.log("diff")
-                            animating = true
-                            setTimeout(function () {
-                                document.getElementById(`card${openIndex1}`).classList.remove("card-open")
-                                document.getElementById(`card${openIndex2}`).classList.remove("card-open")
-                                openIndex1 = -1
-                                openIndex2 = -1
-                                animating = false
-                            }, 1000)
-                        }
-                    }
-                }
-            }
-
-
-            // if (card.classList.contains("card-open")) {
-            //     card.classList.remove("card-open")
-            // } else {
-            // card.classList.add("card-open")
-            // }
-
-        }
     </script>
 </body>
 
