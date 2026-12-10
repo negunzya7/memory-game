@@ -110,7 +110,7 @@
         let cards = [];
         let matchedIndices = new Set();
         let matchCount = 0;
-        let animating = false;
+        let isAnimating = false;
         let firstCardIndex = -1;
         let secondCardIndex = -1;
 
@@ -131,7 +131,7 @@
             cards = createShuffledDeck();
             matchedIndices = new Set();
             matchCount = 0;
-            animating = false;
+            isAnimating = false;
             firstCardIndex = -1;
             secondCardIndex = -1;
             setStatus("Таах картуудаа сонгоорой (6 хос)");
@@ -147,7 +147,7 @@
         }
 
         function reveal(index) {
-            if (animating) return;
+            if (isAnimating) return;
             if (firstCardIndex === index || matchedIndices.has(index)) return;
 
             const card = document.getElementById(`card${index}`);
@@ -180,13 +180,13 @@
                 return;
             }
 
-            animating = true;
+            isAnimating = true;
             setTimeout(() => {
                 firstCard.classList.remove("card-open");
                 secondCard.classList.remove("card-open");
                 firstCardIndex = -1;
                 secondCardIndex = -1;
-                animating = false;
+                isAnimating = false;
             }, 1000);
         }
 
